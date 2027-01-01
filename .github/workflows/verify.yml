@@ -37,4 +37,51 @@ jobs:
       - run: npm ci && npm run build
         working-directory: frontend
       - run: uv run --no-sync python tests/smoke.py
-      - run: docker compose build app
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_PROJECT_NAME: transitiq-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the README stack with default settings
+        run: docker compose up --build --detach
+      - name: Verify intake, duplicate handling and checkpoint persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=http://127.0.0.1:8765
+          wait_for_app() {
+            for attempt in {1..60}; do
+              if curl -fs --max-time 3 "$url/health" | jq -e '.status == "ok"' >/dev/null; then
+                return 0
+              fi
+              sleep 1
+            done
+            echo "TransitIQ did not become healthy" >&2
+            return 1
+          }
+          wait_for_app
+          curl -fsS "$url/" | grep 'id="root"'
+          ticket='{"shipment_id":"DEMO-42","source":"manual","reported_at":"2026-01-12T08:00:00Z","origin":"Busan","destination":"Hamburg","carrier":"Example Lines","raw_text":"Customs hold pending invoice review"}'
+          for expected in 201 409; do
+            code=$(curl -sS --json "$ticket" -o /dev/null -w '%{http_code}' "$url/exceptions")
+            echo "Intake returned $code (expected $expected)"
+            test "$code" = "$expected"
+          done
+          case_url="$url/exceptions/DEMO-42"
+          first=$(curl -fsS "$case_url/analysis")
+          jq -e '.exception_type == "customs_hold" and .severity == "high" and (.actions | length) == 1 and (.analysis_history | length) == 1' <<< "$first"
+          before=$(curl -fsS -X POST "$case_url/analyze" | jq -Sc .)
+          jq -e --argjson first "$first" '.analysis_error == null and .actions == $first.actions and (.analysis_history | length) == 2' <<< "$before"
+          docker compose restart app
+          wait_for_app
+          curl -fsS "$url/exceptions" | jq -e 'length == 1 and .[0].shipment_id == "DEMO-42"'
+          after=$(curl -fsS "$case_url/analysis" | jq -Sc .)
+          test "$after" = "$before"
+          echo "Ledger and checkpoint verified after restart (2 runs, 1 action)"
+      - if: failure()
+        run: docker compose logs --tail 80
+      - if: always()
+        run: docker compose down --volumes
