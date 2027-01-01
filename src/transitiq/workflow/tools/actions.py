@@ -22,6 +22,8 @@ def update_action(action_id: list[str], status: str, runtime: ToolRuntime) -> Co
         status: The new status ('pending', 'in_progress', 'completed', 'cancelled').
     """
     target_status = status.lower().strip()
+    if target_status not in {"pending", "in_progress", "completed", "cancelled"}:
+        raise ValueError("Unknown action status")
     state = runtime.state or {}
     actions = list(state.get("actions") or [])
     target_ids = set(action_id)
@@ -32,6 +34,9 @@ def update_action(action_id: list[str], status: str, runtime: ToolRuntime) -> Co
     for action in actions:
         if action.get("id") in target_ids:
             found_ids.add(action["id"])
+            if action.get("status") == target_status:
+                updated_actions.append(action)
+                continue
             item = dict(action)
             item["status"] = target_status
             item["completed_at"] = (
@@ -48,6 +53,8 @@ def update_action(action_id: list[str], status: str, runtime: ToolRuntime) -> Co
         a.get("status") in ("completed", "cancelled") for a in updated_actions
     ):
         current_case_status = "resolved"
+    elif found_ids:
+        current_case_status = "action_required"
 
     if found_ids:
         content = (

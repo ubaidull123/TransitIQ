@@ -6,18 +6,26 @@ from typing import Literal, Optional
 ExceptionSource = Literal["email", "edi", "webhook", "manual"]
 
 
-class Exception(BaseModel):
+class Ticket(BaseModel):
     shipment_id: str
     source: ExceptionSource
     reported_at: datetime
     carrier: str
     origin: str
     destination: str
-    raw_text: str = Field(..., min_length=1)
+    raw_text: str
     metadata: Optional[dict] = None
 
 
-class ExceptionResponse(Exception):
+class Exception(Ticket):
+    shipment_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$")
+    carrier: str = Field(min_length=1, max_length=255, pattern=r"\S")
+    origin: str = Field(min_length=1, max_length=255, pattern=r"\S")
+    destination: str = Field(min_length=1, max_length=255, pattern=r"\S")
+    raw_text: str = Field(min_length=1, pattern=r"\S")
+
+
+class ExceptionResponse(Ticket):
     id: int
 
 

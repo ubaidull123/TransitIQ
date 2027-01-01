@@ -80,3 +80,9 @@ async def test_create_rejects_unknown_source(client, agent):
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "validation_error"
     assert agent.invoke_attempts == 0
+
+async def test_create_rejects_unroutable_or_blank_input(client, agent):
+    for fields in ({"shipment_id": "A/B"}, {"raw_text": "   "}, {"carrier": "x" * 256}):
+        response = await client.post("/exceptions", json={**BODY, **fields})
+        assert response.status_code == 422
+    assert agent.invoke_attempts == 0

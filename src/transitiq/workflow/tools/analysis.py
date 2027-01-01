@@ -40,6 +40,8 @@ def _perform_analysis(
     ]
     all_actions = [*existing_actions, *new_actions]
     new_status = "action_required" if all_actions else "analyzed"
+    if all_actions and all(a["status"] in ("completed", "cancelled") for a in all_actions):
+        new_status = "resolved"
 
     msg = (
         f"Analysis complete for shipment {state.get('shipment_id')}.\n"

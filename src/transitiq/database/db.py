@@ -6,7 +6,7 @@ from transitiq.database.config import settings
 database_url = settings.database_url
 
 
-engine = create_async_engine(database_url, echo=True)
+engine = create_async_engine(database_url, hide_parameters=True)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

@@ -1,3 +1,5 @@
+import os
+from transitiq.llm.demo import DemoModel
 import json
 from typing import Any
 
@@ -58,7 +60,9 @@ def case_prompt(request: ModelRequest) -> str:
 
 def create_transit_agent(checkpointer: Any = None, model: Any = None):
     """Factory to create a compiled TransitIQ agent with optional checkpointer and model."""
-    llm = get_openrouter_client()
+    llm = model if model is not None else (
+        get_openrouter_client() if os.getenv("TRANSITIQ_MODEL") == "openrouter" else DemoModel()
+    )
     return create_agent(
         model=llm,
         tools=OPERATIONAL_TOOLS,

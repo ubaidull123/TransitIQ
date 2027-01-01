@@ -72,7 +72,7 @@ class TransitState(AgentState, total=False):
 
     status: Annotated[str, reduce_status]
     current_step: Annotated[str, reduce_last]
-    analysis_error: Annotated[str | None, reduce_last]
+    analysis_error: str | None
 
     exception_type: Annotated[str | None, reduce_last]
     severity: Annotated[str | None, reduce_last]
