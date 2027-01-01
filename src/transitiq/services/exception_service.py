@@ -48,9 +48,9 @@ async def start_exception_analysis(agent: Any, shipment_id: str) -> None:
     try:
         await agent.ainvoke(analysis_request(shipment_id), thread)
     except Exception as exc:
-        logger.exception("agent_analysis_failed shipment_id=%s", shipment_id)
+        logger.warning("agent_analysis_failed type=%s", type(exc).__name__)
         await agent.aupdate_state(
-            thread, {"analysis_error": str(exc) or type(exc).__name__}
+            thread, {"analysis_error": "Analysis failed. Check the ticket and retry."}
         )
 
 

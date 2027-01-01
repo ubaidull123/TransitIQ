@@ -66,6 +66,7 @@ export default function App() {
       <header className="bar">
         <div className="bar__identity">
           <h1 className="bar__name">TransitIQ</h1>
+          <span className="bar__role">Local demo · No notifications</span>
           <span className="bar__role">{isAgent ? 'Agent view' : 'Exception intake'}</span>
         </div>
         <p className="bar__readout">

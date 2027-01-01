@@ -132,7 +132,7 @@ async def test_analyze_reports_the_failure_reason_in_the_response(
     response = await client.post("/exceptions/SHP-100/analyze")
 
     assert response.status_code == 200
-    assert response.json()["analysis_error"] == "model unavailable"
+    assert response.json()["analysis_error"] == "Analysis failed. Check the ticket and retry."
 
 
 async def test_analyze_clears_a_previous_error_on_a_later_success(
@@ -193,3 +193,18 @@ async def test_analyze_reports_unanalyzed_when_the_agent_fails(
     assert response.status_code == 200
     assert response.json()["status"] == "new"
     assert agent.invoke_attempts == 1
+
+def test_action_completion_replay_preserves_timestamp_and_reopening_restores_status():
+    from types import SimpleNamespace
+    from transitiq.workflow.tools.actions import update_action
+
+    runtime = SimpleNamespace(
+        state={"actions": [{"id": "ACT-1", "status": "pending"}]}, tool_call_id="test"
+    )
+    runtime.state = update_action.func(["ACT-1"], "completed", runtime).update
+    assert runtime.state["status"] == "resolved"
+    replay = update_action.func(["ACT-1"], "completed", runtime).update
+    assert replay["actions"] == runtime.state["actions"]
+    reopened = update_action.func(["ACT-1"], "pending", runtime).update
+    assert reopened["status"] == "action_required"
+    assert reopened["actions"][0]["completed_at"] is None

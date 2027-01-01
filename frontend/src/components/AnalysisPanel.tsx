@@ -115,7 +115,7 @@ export default function AnalysisPanel({ analysis, loading, error, running, onRun
 
           {analysis.analysis_error ? (
             <p className="notice">
-              Analysis failed: {analysis.analysis_error}
+              {analysis.analysis_error}
             </p>
           ) : (
             analysis.status === 'new' && (
